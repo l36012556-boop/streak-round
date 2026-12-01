@@ -225,14 +225,6 @@ const APP_VERSION = '1.0.2';
     localStorage.setItem(key, APP_VERSION);
   } catch (e) {}
 })();
-```[cite: 4]
-
-### Что сделать после обновления файлов
-* Закоммить новый `bot.py` — Render автоматически подхватит изменения и перезапустит сервис.
-* Закоммить обновлённый `index.html` с `API_BASE_URL` и `APP_VERSION` — GitHub Pages обновит мини-приложение, а кнопка в `/start` начнёт открывать ссылку с `?v=1.0.2`[cite: 4].
-
-Если скинешь сюда свой текущий `index.html` (или кусок с `API_BASE_URL` и кнопкой спасения), могу встроить блок автообновления прямо в него.
-
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready();
