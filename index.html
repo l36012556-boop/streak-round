@@ -1,675 +1,506 @@
 <!DOCTYPE html>
-<html lang="ru" class="dark">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Стрик-раунд — Telegram Mini App</title>
+  <title>Стрик-раунд</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { darkMode: 'class' };
-  </script>
   <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #141a24;
+      --card-2: #1b2331;
+      --text: #f3f6fb;
+      --muted: #8f9bb0;
+      --accent: #4da3ff;
+      --accent-2: #7c5cff;
+      --ok: #2ecc71;
+      --warn: #f5b041;
+      --bad: #ff5c6c;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     body {
       margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #151d2e 0%, var(--bg) 65%);
+      color: var(--text);
       min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      padding-top: max(12px, env(safe-area-inset-top, 0px));
-      padding-bottom: max(20px, env(safe-area-inset-bottom, 16px));
     }
 
-    html.dark body {
-      background:
-        radial-gradient(circle at 50% -10%, rgba(99, 102, 241, 0.24) 0%, transparent 52%),
-        radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.12) 0%, transparent 45%),
-        #070b14;
-      color: #f8fafc;
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
-    html.dark .glass-card {
-      background: linear-gradient(180deg, rgba(17, 24, 39, 0.92) 0%, rgba(11, 16, 29, 0.94) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    }
-    html.dark .pill-box {
-      background: rgba(30, 41, 59, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      color: #e2e8f0;
-    }
-    html.dark .muted { color: #94a3b8; }
 
-    html.light body {
-      background: linear-gradient(180deg, #e0e7ff 0%, #f8fafc 42%, #f1f5f9 100%);
-      color: #0f172a;
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
-    html.light .glass-card {
-      background: #ffffff;
-      border: 1.5px solid #cbd5e1;
-      color: #0f172a;
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+
+    .title { font-size: 20px; font-weight: 800; }
+
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
     }
-    html.light .pill-box {
-      background: #f1f5f9;
-      border: 1.5px solid #cbd5e1;
-      color: #0f172a;
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
     }
-    html.light .muted { color: #475569; }
-    html.light .text-white { color: #0f172a !important; }
-    html.light .text-slate-100,
-    html.light .text-slate-200,
-    html.light .text-slate-300 { color: #1e293b !important; }
-    html.light .text-slate-400,
-    html.light .text-slate-500 { color: #475569 !important; }
-    html.light .text-indigo-300,
-    html.light .text-indigo-400 { color: #4338ca !important; }
-    html.light .text-emerald-300,
-    html.light .text-emerald-400 { color: #047857 !important; }
-    html.light .text-amber-200,
-    html.light .text-amber-300,
-    html.light .text-amber-400 { color: #b45309 !important; }
-    html.light .text-rose-300,
-    html.light .text-rose-400 { color: #be123c !important; }
+
+    .modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .mode-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      text-align: center;
+    }
+
+    .stat-box {
+      background: var(--card-2);
+      border-radius: 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .stat-val { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .actions { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+    .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    button.action {
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+    }
+
+    .btn-roll { background: var(--accent); }
+    .btn-5050 { background: #2c6bed; }
+    .btn-blind { background: var(--accent-2); }
+    .btn-save { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .btn-ghost {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .save-box {
+      display: none;
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .save-box.show { display: block; }
+
+    .list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+
+    .row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+    .bad { color: var(--bad); }
+    .muted { color: var(--muted); font-size: 12px; }
   </style>
 </head>
 <body>
-  <div id="app" class="max-w-md mx-auto px-4 space-y-3.5">
-    <!-- Шапка -->
-    <header class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
-      <div class="min-w-0">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h1 class="text-lg font-black tracking-tight truncate">Стрик-раунд</h1>
-          <span id="modeBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/25">
-            Стандарт
-          </span>
-        </div>
-        <p id="playerSub" class="text-xs muted truncate mt-0.5">Игрок: Загрузка...</p>
+  <div class="app">
+    <div class="topbar">
+      <div class="title">⚡ Стрик-раунд</div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <span class="badge" id="versionBadge">v1.0.5</span>
+        <button class="mode-btn" id="refreshBtn" type="button">Обновить</button>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnTheme" class="pill-box w-9 h-9 rounded-xl text-sm font-bold flex items-center justify-center active:scale-95 transition" title="Переключить тему">🌓</button>
-        <button id="btnSettings" class="pill-box w-9 h-9 rounded-xl text-sm font-bold flex items-center justify-center active:scale-95 transition" title="Настройки">⚙️</button>
+    </div>
+
+    <div class="card">
+      <div class="muted">Режим игры</div>
+      <div class="modes">
+        <button class="mode-btn active" data-mode="standard" type="button">Стандарт (1 фри-сейв/день до 15)</button>
+        <button class="mode-btn" data-mode="hardcore" type="button">Хардкор (без фри-сейва)</button>
       </div>
-    </header>
+    </div>
 
-    <!-- Навигация -->
-    <nav class="glass-card rounded-2xl p-1.5 grid grid-cols-3 gap-1.5">
-      <button data-tab="play" class="tab-btn py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow">🎮 Игра</button>
-      <button data-tab="top5" class="tab-btn py-2 rounded-xl text-xs font-bold muted hover:text-white transition">🏆 Топ-5</button>
-      <button data-tab="top30" class="tab-btn py-2 rounded-xl text-xs font-bold muted hover:text-white transition">📊 Топ-30</button>
-    </nav>
-
-    <!-- ВКЛАДКА: ИГРА -->
-    <section id="tab-play" class="space-y-3.5">
-      <!-- Мини-метрики -->
-      <div class="grid grid-cols-3 gap-2">
-        <div class="glass-card rounded-2xl p-2.5 text-center">
-          <div class="text-[10px] uppercase tracking-wider muted font-bold">Рекорд</div>
-          <div id="bestStreakValue" class="text-base font-black mt-0.5">0</div>
+    <div class="card">
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-val" id="streakVal">0</div>
+          <div class="stat-lbl">Серия</div>
         </div>
-        <div class="glass-card rounded-2xl p-2.5 text-center">
-          <div class="text-[10px] uppercase tracking-wider muted font-bold">Очки</div>
-          <div id="pointsValue" class="text-base font-black mt-0.5 text-sky-400">0 💎</div>
+        <div class="stat-box">
+          <div class="stat-val" id="bestVal">0</div>
+          <div class="stat-lbl">Рекорд</div>
         </div>
-        <div class="glass-card rounded-2xl p-2.5 text-center">
-          <div class="text-[10px] uppercase tracking-wider muted font-bold">Звёзды</div>
-          <div id="starsSpentBadge" class="text-base font-black mt-0.5 text-amber-400">0 ⭐</div>
+        <div class="stat-box">
+          <div class="stat-val" id="freeSaveVal">1</div>
+          <div class="stat-lbl">Фри-сейв сегодня</div>
         </div>
       </div>
 
-      <!-- Главная игровая карточка -->
-      <div class="glass-card rounded-3xl p-5 text-center space-y-3.5">
-        <div class="flex items-center justify-between gap-2 text-xs font-semibold">
-          <span id="lifeBadge" class="pill-box px-3 py-1 rounded-full">🛡️ Сейв: 1/1 (до 15)</span>
-          <span id="tierBadge" class="pill-box px-3 py-1 rounded-full text-amber-300">Тир: Бесплатно</span>
-        </div>
-
-        <div class="py-1">
-          <div class="text-[11px] uppercase tracking-[0.14em] muted font-bold">Текущая серия</div>
-          <div id="streakValue" class="text-6xl font-black leading-none my-2 tabular-nums">0</div>
-          <div class="max-w-[240px] mx-auto space-y-1">
-            <div class="w-full h-2 rounded-full bg-slate-800/80 overflow-hidden">
-              <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-400 transition-all duration-300" style="width: 0%"></div>
-            </div>
-            <div id="progressLabel" class="text-[11px] muted">До тира 5 ⭐ (серия 15): 15 шагов</div>
-          </div>
-        </div>
-
-        <p id="statusText" class="text-sm font-medium min-h-[2.5rem] flex items-center justify-center px-2">
-          Выбери тип хода и копи серию!
-        </p>
-
-        <div id="actionArea" class="space-y-2.5"></div>
-      </div>
-
-      <!-- Лента событий -->
-      <div class="glass-card rounded-2xl p-4 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider muted">Лента ходов</h2>
-          <span id="runCount" class="text-xs font-semibold muted">Ходов: 0</span>
-        </div>
-        <div id="logList" class="space-y-1.5 max-h-44 overflow-y-auto text-xs pr-0.5">
-          <div class="pill-box rounded-xl px-3 py-2 muted">Пока ходов не было.</div>
+      <div class="actions">
+        <button class="action btn-roll" id="rollBtn" type="button">Сделать ход (+1 серия)</button>
+        <div class="actions-row">
+          <button class="action btn-5050" id="fiftyBtn" type="button">50/50 (+2)</button>
+          <button class="action btn-blind" id="blindBtn" type="button">Слепой выбор (+3)</button>
         </div>
       </div>
-    </section>
 
-    <!-- ВКЛАДКА: ТОП-5 -->
-    <section id="tab-top5" class="hidden glass-card rounded-2xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-extrabold">🏆 Топ-5 игроков</h2>
-        <span class="text-xs muted">Стрик → 💎</span>
-      </div>
-      <div id="top5List" class="space-y-2"></div>
-    </section>
-
-    <!-- ВКЛАДКА: ТОП-30 -->
-    <section id="tab-top30" class="hidden glass-card rounded-2xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-extrabold">📊 Рейтинг Топ-30</h2>
-        <span id="myRankLabel" class="text-xs font-extrabold text-indigo-400">Место: —</span>
-      </div>
-      <div id="top30List" class="space-y-1.5 max-h-[28rem] overflow-y-auto pr-0.5"></div>
-    </section>
-  </div>
-
-  <!-- МОДАЛЬНОЕ ОКНО НАСТРОЕК -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-card w-full max-w-sm rounded-3xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-black">⚙️ Настройки</h2>
-        <button id="btnCloseSettings" class="text-xs font-bold px-3 py-1.5 rounded-xl pill-box">Закрыть</button>
-      </div>
-
-      <label class="flex items-center justify-between pill-box rounded-2xl p-3 text-xs font-bold cursor-pointer">
-        <span>Светлая тема</span>
-        <input id="toggleLightTheme" type="checkbox" class="w-4 h-4 accent-indigo-600" />
-      </label>
-
-      <label class="flex items-center justify-between pill-box rounded-2xl p-3 text-xs font-bold cursor-pointer">
-        <div>
-          <div>Режим «Хардкор»</div>
-          <div class="text-[11px] font-normal muted">Нет бесплатной жизни, но очки x2 💎</div>
+      <div class="save-box" id="saveBox">
+        <div id="saveText" style="font-weight:700; margin-bottom:10px;"></div>
+        <div class="actions-row">
+          <button class="action btn-save" id="payStarsBtn" type="button">Спасти за ⭐</button>
+          <button class="action btn-ghost" id="resetRunBtn" type="button">Начать заново</button>
         </div>
-        <input id="toggleHardcore" type="checkbox" class="w-4 h-4 accent-rose-600" />
-      </label>
-
-      <label class="flex items-center justify-between pill-box rounded-2xl p-3 text-xs font-bold cursor-pointer">
-        <span>Виброотклик</span>
-        <input id="toggleHaptics" type="checkbox" checked class="w-4 h-4 accent-indigo-600" />
-      </label>
-
-      <div class="pill-box rounded-2xl p-3 text-[11px] muted space-y-1">
-        <div>• Сейв 1/1 доступен на сериях 1–14 (в Стандарте).</div>
-        <div>• На серии 15–24 спасение стоит <strong>5 ⭐</strong>, на 25+ — <strong>10 ⭐</strong>.</div>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="muted" style="margin-bottom:8px;">Топ игроков</div>
+      <div class="list" id="leaderboardList">
+        <div class="muted">Загрузка таблицы лидеров...</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="muted" style="margin-bottom:8px;">Лента раундов</div>
+      <div class="list" id="feed"></div>
     </div>
   </div>
 
   <script>
-    // Подставь сюда публичный HTTPS-адрес твоего бэкенда (например, https://your-api.example.com)
     const API_BASE_URL = 'https://streak-round.onrender.com';
-const APP_VERSION = '1.0.2';
+    const APP_VERSION = '1.0.5';
 
-(function syncAppVersion() {
-  try {
-    const key = 'streak_round_app_version';
-    const prev = localStorage.getItem(key);
-    const url = new URL(window.location.href);
+    (function syncAppVersion() {
+      try {
+        const key = 'streak_round_app_version';
+        const prev = localStorage.getItem(key);
+        const url = new URL(window.location.href);
 
-    if (prev && prev !== APP_VERSION) {
-      localStorage.setItem(key, APP_VERSION);
-      url.searchParams.set('v', APP_VERSION);
-      window.location.replace(url.toString());
-      return;
-    }
+        if (prev && prev !== APP_VERSION) {
+          localStorage.setItem(key, APP_VERSION);
+          url.searchParams.set('v', APP_VERSION);
+          window.location.replace(url.toString());
+          return;
+        }
+        localStorage.setItem(key, APP_VERSION);
+      } catch (e) {}
+    })();
 
-    localStorage.setItem(key, APP_VERSION);
-  } catch (e) {}
-})();
-    const tg = window.Telegram?.WebApp;
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
       tg.ready();
       tg.expand();
     }
 
-    const tgUser = tg?.initDataUnsafe?.user;
-    const playerName = tgUser
-      ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || tgUser.username || 'Игрок TG'
-      : 'Memory';
-
     const state = {
+      mode: 'standard',
       streak: 0,
-      bestStreak: 0,
-      points: 0,
-      moves: 0,
-      starsSpent: 0,
-      freeLifeUsed: false,
-      brokenStreak: null,
-      blindPickOpen: false,
-      blindSlots: [],
-      hardcore: false,
-      lightTheme: tg?.colorScheme === 'light',
-      haptics: true,
-      logs: []
+      best: Number(localStorage.getItem('streak_round_best') || 0),
+      freeSaveLeft: 1,
+      lostStreak: null,
+      locked: false,
     };
 
-    const botsBase = [
-      ['Артём', 34, 920], ['Вика', 29, 810], ['Макс', 26, 760], ['Даша', 24, 690],
-      ['Никита', 22, 640], ['Соня', 20, 590], ['Рома', 19, 540], ['Алина', 18, 510],
-      ['Илья', 17, 480], ['Полина', 16, 455], ['Денис', 15, 430], ['Катя', 14, 405],
-      ['Егор', 13, 380], ['Маша', 12, 355], ['Кирилл', 11, 330], ['Лера', 10, 305],
-      ['Саша', 9, 280], ['Вера', 8, 255], ['Тёма', 7, 230], ['Ксюша', 6, 205],
-      ['Глеб', 5, 180], ['Яна', 5, 165], ['Паша', 4, 150], ['Рита', 4, 135],
-      ['Олег', 3, 120], ['Злата', 3, 105], ['Марк', 2, 90], ['Таня', 2, 75],
-      ['Лёша', 1, 60], ['Настя', 1, 45]
-    ];
-
-    // Запрос реальной ссылки на инвойс Stars с бэкенда
-    window.createStarInvoiceUrl = async function(stars, streakNum) {
-      if (!API_BASE_URL) return null;
-      const res = await fetch(`${API_BASE_URL}/api/stars/invoice`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          init_data: tg?.initData || '',
-          stars,
-          streak: streakNum
-        })
-      });
-      if (!res.ok) throw new Error('Invoice request failed');
-      const data = await res.json();
-      return data.invoice_url || null;
+    const el = {
+      versionBadge: document.getElementById('versionBadge'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      streakVal: document.getElementById('streakVal'),
+      bestVal: document.getElementById('bestVal'),
+      freeSaveVal: document.getElementById('freeSaveVal'),
+      rollBtn: document.getElementById('rollBtn'),
+      fiftyBtn: document.getElementById('fiftyBtn'),
+      blindBtn: document.getElementById('blindBtn'),
+      saveBox: document.getElementById('saveBox'),
+      saveText: document.getElementById('saveText'),
+      payStarsBtn: document.getElementById('payStarsBtn'),
+      resetRunBtn: document.getElementById('resetRunBtn'),
+      leaderboardList: document.getElementById('leaderboardList'),
+      feed: document.getElementById('feed'),
     };
 
-    function vibrate(type = 'light') {
-      if (!state.haptics || !tg?.HapticFeedback) return;
-      if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
-      else if (type === 'error') tg.HapticFeedback.notificationOccurred('error');
-      else tg.HapticFeedback.impactOccurred('medium');
+    el.versionBadge.textContent = `v${APP_VERSION}`;
+
+    function addFeed(html) {
+      const item = document.createElement('div');
+      item.className = 'row-item';
+      item.innerHTML = `<div>${html}</div>`;
+      el.feed.prepend(item);
     }
 
-    function applyTheme() {
-      document.documentElement.classList.toggle('light', state.lightTheme);
-      document.documentElement.classList.toggle('dark', !state.lightTheme);
-      document.getElementById('toggleLightTheme').checked = state.lightTheme;
+    function getStarsPrice(streak) {
+      return streak >= 25 ? 10 : 5;
     }
 
-    function getStarCost(streakNum) {
-      return streakNum >= 25 ? 10 : 5;
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
-    function addLog(text) {
-      state.logs.unshift(text);
-      if (state.logs.length > 25) state.logs.pop();
-    }
-
-    function applyGain(step, basePoints, tag) {
-      const mult = state.hardcore ? 2 : 1;
-      const gained = step * basePoints * mult;
-      state.streak += step;
-      state.points += gained;
-      if (state.streak > state.bestStreak) {
-        state.bestStreak = state.streak;
-      }
-      addLog(`${tag} Серия ${state.streak} (+${gained} 💎)`);
-      vibrate('success');
-      render();
-    }
-
-    function triggerFail(reason) {
-      const lost = state.streak;
-      state.brokenStreak = lost;
-      state.blindPickOpen = false;
-      state.streak = 0;
-      vibrate('error');
-      addLog(`💥 ${reason} на серии ${lost}!`);
-      render();
-    }
-
-    function rollMove() {
-      if (state.brokenStreak !== null) return;
-      state.moves += 1;
-      state.blindPickOpen = false;
-
-      const failChance = state.hardcore ? 0.24 : 0.16;
-      const r = Math.random();
-
-      if (r < failChance) {
-        triggerFail('Срыв');
+    function renderLeaderboard(players) {
+      if (!Array.isArray(players) || players.length === 0) {
+        el.leaderboardList.innerHTML = '<div class="muted">Пока нет рекордов — стань первым!</div>';
         return;
       }
-
-      if (r < failChance + 0.18) {
-        const step = Math.random() < 0.5 ? 2 : 3;
-        applyGain(step, 15, `🚀 Рывок +${step}:`);
-      } else {
-        applyGain(1, 10, '✅');
-      }
+      el.leaderboardList.innerHTML = players.map((p, idx) => {
+        const handle = p.username ? ` <span class="muted">@${escapeHtml(p.username)}</span>` : '';
+        return `
+          <div class="row-item">
+            <div><b>#${idx + 1}</b> ${escapeHtml(p.first_name)}${handle}</div>
+            <div class="ok"><b>${p.best_streak}</b></div>
+          </div>
+        `;
+      }).join('');
     }
 
-    function rollFiftyFifty() {
-      if (state.brokenStreak !== null) return;
-      state.moves += 1;
-      state.blindPickOpen = false;
-
-      if (Math.random() < 0.5) {
-        applyGain(2, 20, '🎲 50/50 успех (+2):');
-      } else {
-        triggerFail('50/50 промах');
-      }
+    async function loadLeaderboard() {
+      if (!API_BASE_URL) return;
+      try {
+        const resp = await fetch(`${API_BASE_URL}/api/leaderboard`);
+        const data = await resp.json();
+        if (resp.ok && Array.isArray(data.players)) {
+          renderLeaderboard(data.players);
+        }
+      } catch (e) {}
     }
 
-    function openBlindPick() {
-      if (state.brokenStreak !== null) return;
-      const outcomes = ['safe', 'jackpot', 'trap'];
-      for (let i = outcomes.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [outcomes[i], outcomes[j]] = [outcomes[j], outcomes[i]];
-      }
-      state.blindSlots = outcomes;
-      state.blindPickOpen = true;
-      vibrate('light');
+    async function syncScoreToServer(bestStreak) {
+      if (!API_BASE_URL || !tg || !tg.initData || bestStreak <= 0) return;
+      try {
+        const resp = await fetch(`${API_BASE_URL}/api/score`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ streak: bestStreak, init_data: tg.initData }),
+        });
+        const data = await resp.json();
+        if (resp.ok && Array.isArray(data.players)) {
+          renderLeaderboard(data.players);
+        }
+      } catch (e) {}
+    }
+
+    async function loadDailyFreeSave() {
+      if (!API_BASE_URL || !tg || !tg.initData) return;
+      try {
+        const resp = await fetch(`${API_BASE_URL}/api/free-save/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ init_data: tg.initData }),
+        });
+        const data = await resp.json();
+        if (resp.ok && typeof data.available === 'boolean') {
+          state.freeSaveLeft = data.available ? 1 : 0;
+          render();
+        }
+      } catch (e) {}
+    }
+
+    async function consumeDailyFreeSave() {
+      state.freeSaveLeft = 0;
       render();
+      if (!API_BASE_URL || !tg || !tg.initData) return;
+      try {
+        await fetch(`${API_BASE_URL}/api/free-save/use`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ init_data: tg.initData }),
+        });
+      } catch (e) {}
     }
 
-    function resolveBlindSlot(idx) {
-      if (!state.blindPickOpen || state.brokenStreak !== null) return;
-      state.moves += 1;
-      const outcome = state.blindSlots[idx];
-      state.blindPickOpen = false;
+    function render() {
+      if (state.streak > state.best) {
+        state.best = state.streak;
+        localStorage.setItem('streak_round_best', String(state.best));
+        syncScoreToServer(state.best);
+      }
+      el.streakVal.textContent = state.streak;
+      el.bestVal.textContent = state.best;
+      el.freeSaveVal.textContent = state.mode === 'hardcore' ? 0 : state.freeSaveLeft;
 
-      if (outcome === 'trap') {
-        triggerFail(`Слепой слот #${idx + 1} — ловушка`);
-      } else if (outcome === 'jackpot') {
-        applyGain(2, 30, `🎰 Слепой слот #${idx + 1} — джекпот (+2):`);
+      el.rollBtn.disabled = state.locked;
+      el.fiftyBtn.disabled = state.locked;
+      el.blindBtn.disabled = state.locked;
+
+      if (state.locked && state.lostStreak !== null) {
+        const stars = getStarsPrice(state.lostStreak);
+        el.saveText.textContent = `Срыв на серии ${state.lostStreak}! Восстановить за ${stars} ⭐?`;
+        el.payStarsBtn.textContent = `Спасти за ${stars} ⭐`;
+        el.saveBox.classList.add('show');
       } else {
-        applyGain(1, 15, `🙈 Слепой слот #${idx + 1}:`);
+        el.saveBox.classList.remove('show');
       }
     }
 
-    function saveStreak() {
-      const target = state.brokenStreak;
-      if (!target) return;
-
-      if (target < 15 && !state.hardcore && !state.freeLifeUsed) {
-        state.freeLifeUsed = true;
-        state.streak = target;
-        state.brokenStreak = null;
-        addLog(`🛡️ Бесплатный сейв 1/1! Серия ${target} спасена.`);
-        vibrate('success');
+    async function handleAttempt(gain, successChance) {
+      if (state.locked) return;
+      if (Math.random() < successChance) {
+        state.streak += gain;
+        addFeed(`<span class="ok">✔ Успех (+${gain})</span> — серия: <b>${state.streak}</b>`);
         render();
         return;
       }
 
-      if (target >= 15) {
-        const cost = getStarCost(target);
+      const failedAt = state.streak;
+      if (state.mode === 'standard' && state.freeSaveLeft > 0 && failedAt < 15) {
+        await consumeDailyFreeSave();
+        addFeed(`<span class="warn">🛡 Использован дневной фри-сейв</span> на серии <b>${failedAt}</b>!`);
+        render();
+        return;
+      }
+
+      if (failedAt >= 15 && API_BASE_URL) {
+        state.locked = true;
+        state.lostStreak = failedAt;
+        addFeed(`<span class="bad">✖ Срыв на серии ${failedAt}</span> — доступен сейв за Telegram Stars.`);
+        render();
+        return;
+      }
+
+      addFeed(`<span class="bad">✖ Срыв на серии ${failedAt}</span> — серия обнулена.`);
+      state.streak = 0;
+      render();
+    }
+
+    async function payForSave() {
+      if (!API_BASE_URL || state.lostStreak === null || state.lostStreak < 15) return;
+
+      el.payStarsBtn.disabled = true;
+      try {
+        const resp = await fetch(`${API_BASE_URL}/api/stars/invoice`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            streak: state.lostStreak,
+            init_data: tg ? tg.initData : '',
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.invoice_url) {
+          throw new Error(data.error || 'Не удалось создать инвойс');
+        }
+
         const finishSave = () => {
-          state.starsSpent += cost;
-          state.streak = target;
-          state.brokenStreak = null;
-          addLog(`⭐ Оплачено ${cost} Stars — серия ${target} спасена!`);
-          vibrate('success');
+          state.streak = state.lostStreak;
+          state.lostStreak = null;
+          state.locked = false;
+          addFeed(`<span class="ok">⭐ Серия ${state.streak} спасена!</span>`);
           render();
         };
 
-        if (!API_BASE_URL) {
-          addLog('⚠️ Бэкенд Stars не подключён: укажи API_BASE_URL для реального списания ⭐.');
-          vibrate('error');
-          render();
-          return;
+        if (tg && typeof tg.openInvoice === 'function') {
+          tg.openInvoice(data.invoice_url, (status) => {
+            if (status === 'paid') {
+              finishSave();
+            } else {
+              addFeed(`<span class="warn">Оплата отменена (${status}).</span>`);
+              el.payStarsBtn.disabled = false;
+            }
+          });
+        } else {
+          window.open(data.invoice_url, '_blank');
+          finishSave();
         }
-
-        if (tg?.openInvoice) {
-          window.createStarInvoiceUrl(cost, target)
-            .then((url) => {
-              if (!url) {
-                addLog('❌ Не удалось получить ссылку на оплату Stars.');
-                render();
-                return;
-              }
-              tg.openInvoice(url, (status) => {
-                if (status === 'paid') {
-                  finishSave();
-                } else {
-                  addLog('ℹ️ Оплата Stars отменена.');
-                  render();
-                }
-              });
-            })
-            .catch(() => {
-              addLog('❌ Ошибка соединения с сервером оплаты Stars.');
-              render();
-            });
-        }
+      } catch (err) {
+        addFeed(`<span class="bad">Ошибка оплаты Stars: ${err.message}</span>`);
+        el.payStarsBtn.disabled = false;
       }
     }
 
-    function resetRun() {
-      state.streak = 0;
-      state.brokenStreak = null;
-      state.blindPickOpen = false;
-      state.freeLifeUsed = false;
-      addLog('🔄 Начат новый заход.');
-      vibrate('light');
-      render();
-    }
-
-    function getLeaderboard() {
-      const me = {
-        name: playerName,
-        streak: Math.max(state.streak, state.bestStreak),
-        points: state.points,
-        isMe: true
-      };
-      const all = [
-        ...botsBase.map(([name, streak, points]) => ({ name, streak, points, isMe: false })),
-        me
-      ];
-      all.sort((a, b) => (b.streak - a.streak) || (b.points - a.points));
-      return {
-        all,
-        myIndex: all.findIndex((item) => item.isMe)
-      };
-    }
-
-    function renderLeaderboard() {
-      const { all, myIndex } = getLeaderboard();
-      document.getElementById('myRankLabel').textContent = `Место: #${myIndex + 1}`;
-
-      const rowHtml = (p, idx) => `
-        <div class="flex items-center justify-between rounded-xl px-3 py-2 text-xs ${
-          p.isMe ? 'bg-indigo-600/20 border border-indigo-500 font-bold' : 'pill-box'
-        }">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-6 muted">#${idx + 1}</span>
-            <span class="truncate">${p.name}</span>
-          </div>
-          <div class="flex items-center gap-3 shrink-0">
-            <span>🔥 ${p.streak}</span>
-            <span>${p.points} 💎</span>
-          </div>
-        </div>
-      `;
-
-      document.getElementById('top5List').innerHTML = all.slice(0, 5).map(rowHtml).join('');
-      const top30Slice = all.slice(0, 30);
-      const meOutside = myIndex >= 30
-        ? `<div class="pt-2 border-t border-slate-700/40">${rowHtml(all[myIndex], myIndex)}</div>`
-        : '';
-      document.getElementById('top30List').innerHTML = top30Slice.map(rowHtml).join('') + meOutside;
-    }
-
-    function renderProgress() {
-      const activeStreak = state.brokenStreak !== null ? state.brokenStreak : state.streak;
-      const bar = document.getElementById('progressBar');
-      const label = document.getElementById('progressLabel');
-      const tier = document.getElementById('tierBadge');
-
-      if (activeStreak < 15) {
-        const pct = Math.min(100, Math.round((activeStreak / 15) * 100));
-        bar.style.width = `${pct}%`;
-        label.textContent = `До тира 5 ⭐ (серия 15): ${15 - activeStreak} шагов`;
-        tier.textContent = state.hardcore ? 'Тир: Хардкор' : 'Тир: Бесплатно';
-      } else if (activeStreak < 25) {
-        const pct = Math.min(100, Math.round(((activeStreak - 15) / 10) * 100));
-        bar.style.width = `${pct}%`;
-        label.textContent = `До тира 10 ⭐ (серия 25): ${25 - activeStreak} шагов`;
-        tier.textContent = 'Тир: 5 ⭐';
-      } else {
-        bar.style.width = '100%';
-        label.textContent = 'Максимальный тир спасения: 10 ⭐';
-        tier.textContent = 'Тир: 10 ⭐';
-      }
-    }
-
-    function render() {
-      applyTheme();
-      renderProgress();
-
-      document.getElementById('playerSub').textContent = `Игрок: ${playerName}`;
-      document.getElementById('modeBadge').textContent = state.hardcore ? 'Хардкор x2' : 'Стандарт';
-      document.getElementById('lifeBadge').textContent = state.hardcore
-        ? '☠️ Хардкор: сейва нет'
-        : `🛡️ Сейв: ${state.freeLifeUsed ? '0/1' : '1/1'} (до 15)`;
-      document.getElementById('starsSpentBadge').textContent = `${state.starsSpent} ⭐`;
-      document.getElementById('streakValue').textContent = state.streak;
-      document.getElementById('bestStreakValue').textContent = state.bestStreak;
-      document.getElementById('pointsValue').textContent = `${state.points} 💎`;
-      document.getElementById('runCount').textContent = `Ходов: ${state.moves}`;
-      document.getElementById('toggleHardcore').checked = state.hardcore;
-      document.getElementById('toggleHaptics').checked = state.haptics;
-
-      const actionArea = document.getElementById('actionArea');
-      const statusText = document.getElementById('statusText');
-
-      if (state.brokenStreak !== null) {
-        const lost = state.brokenStreak;
-        const canFreeSave = lost < 15 && !state.hardcore && !state.freeLifeUsed;
-        const canStarSave = lost >= 15;
-        const starCost = getStarCost(lost);
-
-        statusText.textContent = `Серия ${lost} прервалась! Можно спасти или начать заново.`;
-
-        let saveBtn = '';
-        if (canFreeSave) {
-          saveBtn = `
-            <button id="btnSave" class="w-full py-3.5 rounded-2xl font-black text-sm bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20">
-              🛡️ Спасти серию ${lost} бесплатно (1/1)
-            </button>
-          `;
-        } else if (canStarSave) {
-          saveBtn = `
-            <button id="btnSave" class="w-full py-3.5 rounded-2xl font-black text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20">
-              ⭐ Спасти серию ${lost} за ${starCost} Stars
-            </button>
-          `;
-        }
-
-        actionArea.innerHTML = `
-          ${saveBtn}
-          <button id="btnReset" class="w-full py-3.5 rounded-2xl font-bold text-sm pill-box">
-            🔄 Начать заново (0)
-          </button>
-        `;
-        document.getElementById('btnSave')?.addEventListener('click', saveStreak);
-      } else if (state.blindPickOpen) {
-        statusText.textContent = 'Слепой выбор: выбери один из 3 закрытых слотов!';
-        actionArea.innerHTML = `
-          <div class="grid grid-cols-3 gap-2">
-            <button data-slot="0" class="blind-slot py-4 rounded-2xl font-black text-sm bg-purple-600 hover:bg-purple-500 text-white shadow">❓ Слот 1</button>
-            <button data-slot="1" class="blind-slot py-4 rounded-2xl font-black text-sm bg-purple-600 hover:bg-purple-500 text-white shadow">❓ Слот 2</button>
-            <button data-slot="2" class="blind-slot py-4 rounded-2xl font-black text-sm bg-purple-600 hover:bg-purple-500 text-white shadow">❓ Слот 3</button>
-          </div>
-          <button id="btnCancelBlind" class="w-full py-2.5 rounded-xl text-xs font-bold pill-box">
-            ← Назад к ходам
-          </button>
-        `;
-        document.querySelectorAll('.blind-slot').forEach((btn) => {
-          btn.addEventListener('click', () => resolveBlindSlot(Number(btn.dataset.slot)));
-        });
-        document.getElementById('btnCancelBlind')?.addEventListener('click', () => {
-          state.blindPickOpen = false;
-          render();
-        });
-      } else {
-        statusText.textContent = state.streak >= 15
-          ? `Отличный темп! Спасение отсюда стоит ${getStarCost(state.streak)} ⭐.`
-          : 'Выбери тип хода и копи серию!';
-
-        actionArea.innerHTML = `
-          <button id="btnRoll" class="w-full py-4 rounded-2xl font-black text-base bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] text-white shadow-lg shadow-indigo-600/25 transition">
-            ⚡ Обычный ход
-          </button>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn5050" class="py-3 px-3 rounded-xl text-xs font-extrabold pill-box active:scale-[0.99] transition">
-              🎲 50/50 (+2)
-            </button>
-            <button id="btnBlind" class="py-3 px-3 rounded-xl text-xs font-extrabold pill-box active:scale-[0.99] transition">
-              🙈 Слепой выбор
-            </button>
-          </div>
-          <button id="btnReset" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold pill-box active:scale-[0.99] transition">
-            🔄 Новый заход
-          </button>
-        `;
-        document.getElementById('btnRoll')?.addEventListener('click', rollMove);
-        document.getElementById('btn5050')?.addEventListener('click', rollFiftyFifty);
-        document.getElementById('btnBlind')?.addEventListener('click', openBlindPick);
-      }
-
-      document.getElementById('btnReset')?.addEventListener('click', resetRun);
-
-      document.getElementById('logList').innerHTML = state.logs.length
-        ? state.logs.map((item) => `<div class="pill-box rounded-xl px-3 py-2">${item}</div>`).join('')
-        : `<div class="pill-box rounded-xl px-3 py-2 muted">Пока ходов не было.</div>`;
-
-      renderLeaderboard();
-    }
-
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
+    document.querySelectorAll('.mode-btn[data-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const tab = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach((b) => {
-          b.className = 'tab-btn py-2 rounded-xl text-xs font-bold muted hover:text-white transition';
-        });
-        btn.className = 'tab-btn py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow';
-        ['play', 'top5', 'top30'].forEach((t) => {
-          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-        });
+        document.querySelectorAll('.mode-btn[data-mode]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.mode = btn.dataset.mode;
+        state.streak = 0;
+        state.lostStreak = null;
+        state.locked = false;
+        addFeed(`Переключён режим: <b>${state.mode === 'standard' ? 'Стандарт' : 'Хардкор'}</b>.`);
+        render();
       });
     });
 
-    document.getElementById('btnTheme').addEventListener('click', () => {
-      state.lightTheme = !state.lightTheme;
-      render();
-    });
-    document.getElementById('toggleLightTheme').addEventListener('change', (e) => {
-      state.lightTheme = e.target.checked;
-      render();
-    });
-    document.getElementById('toggleHardcore').addEventListener('change', (e) => {
-      state.hardcore = e.target.checked;
+    el.rollBtn.addEventListener('click', () => handleAttempt(1, 0.72));
+    el.fiftyBtn.addEventListener('click', () => handleAttempt(2, 0.5));
+    el.blindBtn.addEventListener('click', () => handleAttempt(3, 0.35));
+    el.payStarsBtn.addEventListener('click', payForSave);
+
+    el.resetRunBtn.addEventListener('click', () => {
       state.streak = 0;
-      state.brokenStreak = null;
-      state.blindPickOpen = false;
-      addLog(state.hardcore ? '☠️ Включён режим «Хардкор» (x2 💎).' : '🛡️ Включён режим «Стандарт».');
+      state.lostStreak = null;
+      state.locked = false;
+      addFeed('Новый забег начат.');
       render();
-    });
-    document.getElementById('toggleHaptics').addEventListener('change', (e) => {
-      state.haptics = e.target.checked;
     });
 
-    const settingsModal = document.getElementById('settingsModal');
-    document.getElementById('btnSettings').addEventListener('click', () => {
-      settingsModal.classList.remove('hidden');
-    });
-    document.getElementById('btnCloseSettings').addEventListener('click', () => {
-      settingsModal.classList.add('hidden');
-    });
-    settingsModal.addEventListener('click', (e) => {
-      if (e.target === settingsModal) settingsModal.classList.add('hidden');
+    el.refreshBtn.addEventListener('click', () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', `${APP_VERSION}_${Date.now()}`);
+      window.location.replace(url.toString());
     });
 
     render();
+    loadLeaderboard();
+    loadDailyFreeSave();
   </script>
 </body>
 </html>
