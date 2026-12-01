@@ -15,39 +15,40 @@
       margin: 0;
       min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      padding-top: env(safe-area-inset-top, 0px);
-      padding-bottom: env(safe-area-inset-bottom, 16px);
+      padding-top: max(12px, env(safe-area-inset-top, 0px));
+      padding-bottom: max(20px, env(safe-area-inset-bottom, 16px));
     }
 
-    /* Тёмная тема */
     html.dark body {
-      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #090d16 65%);
+      background:
+        radial-gradient(circle at 50% -10%, rgba(99, 102, 241, 0.24) 0%, transparent 52%),
+        radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.12) 0%, transparent 45%),
+        #070b14;
       color: #f8fafc;
     }
-    html.dark .surface {
-      background: rgba(15, 23, 42, 0.88);
+    html.dark .glass-card {
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.92) 0%, rgba(11, 16, 29, 0.94) 100%);
       border: 1px solid rgba(148, 163, 184, 0.16);
-      color: #f8fafc;
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
-    html.dark .surface-soft {
-      background: rgba(30, 41, 59, 0.74);
+    html.dark .pill-box {
+      background: rgba(30, 41, 59, 0.72);
       border: 1px solid rgba(148, 163, 184, 0.14);
       color: #e2e8f0;
     }
     html.dark .muted { color: #94a3b8; }
 
-    /* Высококонтрастная светлая тема */
     html.light body {
-      background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
+      background: linear-gradient(180deg, #e0e7ff 0%, #f8fafc 42%, #f1f5f9 100%);
       color: #0f172a;
     }
-    html.light .surface {
+    html.light .glass-card {
       background: #ffffff;
       border: 1.5px solid #cbd5e1;
       color: #0f172a;
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
     }
-    html.light .surface-soft {
+    html.light .pill-box {
       background: #f1f5f9;
       border: 1.5px solid #cbd5e1;
       color: #0f172a;
@@ -59,6 +60,8 @@
     html.light .text-slate-300 { color: #1e293b !important; }
     html.light .text-slate-400,
     html.light .text-slate-500 { color: #475569 !important; }
+    html.light .text-indigo-300,
+    html.light .text-indigo-400 { color: #4338ca !important; }
     html.light .text-emerald-300,
     html.light .text-emerald-400 { color: #047857 !important; }
     html.light .text-amber-200,
@@ -66,79 +69,84 @@
     html.light .text-amber-400 { color: #b45309 !important; }
     html.light .text-rose-300,
     html.light .text-rose-400 { color: #be123c !important; }
-    html.light .text-sky-300,
-    html.light .text-sky-400 { color: #0369a1 !important; }
-    html.light .text-fuchsia-300,
-    html.light .text-fuchsia-400 { color: #a21caf !important; }
-    html.light .bg-slate-900\/80,
-    html.light .bg-slate-900\/70,
-    html.light .bg-slate-800\/80,
-    html.light .bg-slate-800\/60 {
-      background-color: #e2e8f0 !important;
-      color: #0f172a !important;
-    }
-    html.light .border-slate-700,
-    html.light .border-slate-800 {
-      border-color: #cbd5e1 !important;
-    }
   </style>
 </head>
 <body>
-  <div id="app" class="max-w-md mx-auto px-4 py-4 space-y-4">
+  <div id="app" class="max-w-md mx-auto px-4 space-y-3.5">
     <!-- Шапка -->
-    <header class="surface rounded-2xl p-3.5 flex items-center justify-between gap-2">
+    <header class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
       <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h1 class="text-lg font-extrabold tracking-tight truncate">Стрик-раунд</h1>
-          <span id="modeBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-lg font-black tracking-tight truncate">Стрик-раунд</h1>
+          <span id="modeBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/25">
             Стандарт
           </span>
         </div>
-        <p id="playerSub" class="text-xs muted truncate">Игрок: Загрузка...</p>
+        <p id="playerSub" class="text-xs muted truncate mt-0.5">Игрок: Загрузка...</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnTheme" class="surface-soft px-2.5 py-2 rounded-xl text-xs font-bold" title="Тема">🌓</button>
-        <button id="btnSettings" class="surface-soft px-2.5 py-2 rounded-xl text-xs font-bold" title="Настройки">⚙️</button>
+        <button id="btnTheme" class="pill-box w-9 h-9 rounded-xl text-sm font-bold flex items-center justify-center active:scale-95 transition" title="Переключить тему">🌓</button>
+        <button id="btnSettings" class="pill-box w-9 h-9 rounded-xl text-sm font-bold flex items-center justify-center active:scale-95 transition" title="Настройки">⚙️</button>
       </div>
     </header>
 
     <!-- Навигация -->
-    <nav class="grid grid-cols-3 gap-2">
-      <button data-tab="play" class="tab-btn py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">Игра</button>
-      <button data-tab="top5" class="tab-btn py-2.5 rounded-xl text-xs font-bold surface-soft">Топ-5</button>
-      <button data-tab="top30" class="tab-btn py-2.5 rounded-xl text-xs font-bold surface-soft">Топ-30</button>
+    <nav class="glass-card rounded-2xl p-1.5 grid grid-cols-3 gap-1.5">
+      <button data-tab="play" class="tab-btn py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow">🎮 Игра</button>
+      <button data-tab="top5" class="tab-btn py-2 rounded-xl text-xs font-bold muted hover:text-white transition">🏆 Топ-5</button>
+      <button data-tab="top30" class="tab-btn py-2 rounded-xl text-xs font-bold muted hover:text-white transition">📊 Топ-30</button>
     </nav>
 
     <!-- ВКЛАДКА: ИГРА -->
-    <section id="tab-play" class="space-y-4">
-      <div class="surface rounded-3xl p-5 text-center space-y-3">
-        <div class="flex justify-center gap-2 flex-wrap text-xs font-semibold">
-          <span id="lifeBadge" class="surface-soft px-3 py-1 rounded-full">🛡️ Сейв: 1/1 (до 15)</span>
-          <span id="starsSpentBadge" class="surface-soft px-3 py-1 rounded-full">⭐ Потрачено: 0</span>
+    <section id="tab-play" class="space-y-3.5">
+      <!-- Мини-метрики -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="glass-card rounded-2xl p-2.5 text-center">
+          <div class="text-[10px] uppercase tracking-wider muted font-bold">Рекорд</div>
+          <div id="bestStreakValue" class="text-base font-black mt-0.5">0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-2.5 text-center">
+          <div class="text-[10px] uppercase tracking-wider muted font-bold">Очки</div>
+          <div id="pointsValue" class="text-base font-black mt-0.5 text-sky-400">0 💎</div>
+        </div>
+        <div class="glass-card rounded-2xl p-2.5 text-center">
+          <div class="text-[10px] uppercase tracking-wider muted font-bold">Звёзды</div>
+          <div id="starsSpentBadge" class="text-base font-black mt-0.5 text-amber-400">0 ⭐</div>
+        </div>
+      </div>
+
+      <!-- Главная игровая карточка -->
+      <div class="glass-card rounded-3xl p-5 text-center space-y-3.5">
+        <div class="flex items-center justify-between gap-2 text-xs font-semibold">
+          <span id="lifeBadge" class="pill-box px-3 py-1 rounded-full">🛡️ Сейв: 1/1 (до 15)</span>
+          <span id="tierBadge" class="pill-box px-3 py-1 rounded-full text-amber-300">Тир: Бесплатно</span>
         </div>
 
-        <div>
-          <div class="text-xs uppercase tracking-wider muted font-semibold">Текущая серия</div>
-          <div id="streakValue" class="text-6xl font-black my-1">0</div>
-          <div class="text-xs muted">
-            Рекорд: <strong id="bestStreakValue">0</strong> · Очки: <strong id="pointsValue">0 💎</strong>
+        <div class="py-1">
+          <div class="text-[11px] uppercase tracking-[0.14em] muted font-bold">Текущая серия</div>
+          <div id="streakValue" class="text-6xl font-black leading-none my-2 tabular-nums">0</div>
+          <div class="max-w-[240px] mx-auto space-y-1">
+            <div class="w-full h-2 rounded-full bg-slate-800/80 overflow-hidden">
+              <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div id="progressLabel" class="text-[11px] muted">До порога 15 ⭐: 15 шагов</div>
           </div>
         </div>
 
-        <p id="statusText" class="text-sm font-medium min-h-[2.5rem] flex items-center justify-center">
+        <p id="statusText" class="text-sm font-medium min-h-[2.5rem] flex items-center justify-center px-2">
           Жми «Сделать ход» и копи серию!
         </p>
 
-        <div id="actionArea" class="space-y-2.5 pt-1">
-          <button id="btnRoll" class="w-full py-4 rounded-2xl font-extrabold text-base bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white transition">
+        <div id="actionArea" class="space-y-2.5">
+          <button id="btnRoll" class="w-full py-4 rounded-2xl font-black text-base bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] text-white shadow-lg shadow-indigo-600/25 transition">
             ⚡ Сделать ход
           </button>
 
           <div class="grid grid-cols-2 gap-2">
-            <button id="btnJump15" class="py-2.5 px-3 rounded-xl text-xs font-bold surface-soft">
+            <button id="btnJump15" class="py-2.5 px-3 rounded-xl text-xs font-bold pill-box active:scale-[0.99] transition">
               ⚡ Стрик 15
             </button>
-            <button id="btnReset" class="py-2.5 px-3 rounded-xl text-xs font-bold surface-soft">
+            <button id="btnReset" class="py-2.5 px-3 rounded-xl text-xs font-bold pill-box active:scale-[0.99] transition">
               🔄 Новый заход
             </button>
           </div>
@@ -146,19 +154,19 @@
       </div>
 
       <!-- Лента событий -->
-      <div class="surface rounded-2xl p-4 space-y-2">
+      <div class="glass-card rounded-2xl p-4 space-y-2.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider muted">Лента ходов</h2>
-          <span id="runCount" class="text-xs muted">Ходов: 0</span>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider muted">Лента ходов</h2>
+          <span id="runCount" class="text-xs font-semibold muted">Ходов: 0</span>
         </div>
-        <div id="logList" class="space-y-1.5 max-h-48 overflow-y-auto text-xs">
-          <div class="surface-soft rounded-xl px-3 py-2 muted">Пока ходов не было.</div>
+        <div id="logList" class="space-y-1.5 max-h-44 overflow-y-auto text-xs pr-0.5">
+          <div class="pill-box rounded-xl px-3 py-2 muted">Пока ходов не было.</div>
         </div>
       </div>
     </section>
 
     <!-- ВКЛАДКА: ТОП-5 -->
-    <section id="tab-top5" class="hidden surface rounded-2xl p-4 space-y-3">
+    <section id="tab-top5" class="hidden glass-card rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-extrabold">🏆 Топ-5 игроков</h2>
         <span class="text-xs muted">Стрик → 💎</span>
@@ -167,27 +175,29 @@
     </section>
 
     <!-- ВКЛАДКА: ТОП-30 -->
-    <section id="tab-top30" class="hidden surface rounded-2xl p-4 space-y-3">
+    <section id="tab-top30" class="hidden glass-card rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-extrabold">📊 Рейтинг Топ-30</h2>
-        <span id="myRankLabel" class="text-xs font-bold text-indigo-400">Место: —</span>
+        <span id="myRankLabel" class="text-xs font-extrabold text-indigo-400">Место: —</span>
       </div>
-      <div id="top30List" class="space-y-1.5 max-h-[28rem] overflow-y-auto"></div>
+      <div id="top30List" class="space-y-1.5 max-h-[28rem] overflow-y-auto pr-0.5"></div>
     </section>
+  </div>
 
-    <!-- НАСТРОЙКИ -->
-    <section id="settingsPanel" class="hidden surface rounded-2xl p-4 space-y-3">
+  <!-- МОДАЛЬНОЕ ОКНО НАСТРОЕК -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-4 space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-extrabold">⚙️ Настройки</h2>
-        <button id="btnCloseSettings" class="text-xs font-bold px-2.5 py-1 rounded-lg surface-soft">Закрыть</button>
+        <h2 class="text-base font-black">⚙️ Настройки</h2>
+        <button id="btnCloseSettings" class="text-xs font-bold px-3 py-1.5 rounded-xl pill-box">Закрыть</button>
       </div>
 
-      <label class="flex items-center justify-between surface-soft rounded-xl p-3 text-xs font-bold cursor-pointer">
+      <label class="flex items-center justify-between pill-box rounded-2xl p-3 text-xs font-bold cursor-pointer">
         <span>Светлая тема</span>
         <input id="toggleLightTheme" type="checkbox" class="w-4 h-4 accent-indigo-600" />
       </label>
 
-      <label class="flex items-center justify-between surface-soft rounded-xl p-3 text-xs font-bold cursor-pointer">
+      <label class="flex items-center justify-between pill-box rounded-2xl p-3 text-xs font-bold cursor-pointer">
         <div>
           <div>Режим «Хардкор»</div>
           <div class="text-[11px] font-normal muted">Нет бесплатной жизни, но очки x2 💎</div>
@@ -195,16 +205,16 @@
         <input id="toggleHardcore" type="checkbox" class="w-4 h-4 accent-rose-600" />
       </label>
 
-      <label class="flex items-center justify-between surface-soft rounded-xl p-3 text-xs font-bold cursor-pointer">
+      <label class="flex items-center justify-between pill-box rounded-2xl p-3 text-xs font-bold cursor-pointer">
         <span>Виброотклик</span>
         <input id="toggleHaptics" type="checkbox" checked class="w-4 h-4 accent-indigo-600" />
       </label>
 
-      <div class="surface-soft rounded-xl p-3 text-[11px] muted space-y-1">
+      <div class="pill-box rounded-2xl p-3 text-[11px] muted space-y-1">
         <div>• Сейв 1/1 доступен на сериях 1–14 (в Стандарте).</div>
         <div>• На серии 15–24 спасение стоит <strong>5 ⭐</strong>, на 25+ — <strong>10 ⭐</strong>.</div>
       </div>
-    </section>
+    </div>
   </div>
 
   <script>
@@ -217,7 +227,7 @@
     const tgUser = tg?.initDataUnsafe?.user;
     const playerName = tgUser
       ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || tgUser.username || 'Игрок TG'
-      : 'Ты (Локально)';
+      : 'Memory';
 
     const state = {
       streak: 0,
@@ -388,7 +398,7 @@
 
       const rowHtml = (p, idx) => `
         <div class="flex items-center justify-between rounded-xl px-3 py-2 text-xs ${
-          p.isMe ? 'bg-indigo-600/20 border border-indigo-500 font-bold' : 'surface-soft'
+          p.isMe ? 'bg-indigo-600/20 border border-indigo-500 font-bold' : 'pill-box'
         }">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-6 muted">#${idx + 1}</span>
@@ -409,14 +419,39 @@
       document.getElementById('top30List').innerHTML = top30Slice.map(rowHtml).join('') + meOutside;
     }
 
+    function renderProgress() {
+      const activeStreak = state.brokenStreak !== null ? state.brokenStreak : state.streak;
+      const bar = document.getElementById('progressBar');
+      const label = document.getElementById('progressLabel');
+      const tier = document.getElementById('tierBadge');
+
+      if (activeStreak < 15) {
+        const pct = Math.min(100, Math.round((activeStreak / 15) * 100));
+        bar.style.width = `${pct}%`;
+        label.textContent = `До тира 5 ⭐ (серия 15): ${15 - activeStreak} шагов`;
+        tier.textContent = state.hardcore ? 'Тир: Хардкор' : 'Тир: Бесплатно';
+      } else if (activeStreak < 25) {
+        const pct = Math.min(100, Math.round(((activeStreak - 15) / 10) * 100));
+        bar.style.width = `${pct}%`;
+        label.textContent = `До тира 10 ⭐ (серия 25): ${25 - activeStreak} шагов`;
+        tier.textContent = 'Тир: 5 ⭐';
+      } else {
+        bar.style.width = '100%';
+        label.textContent = 'Максимальный тир спасения: 10 ⭐';
+        tier.textContent = 'Тир: 10 ⭐';
+      }
+    }
+
     function render() {
       applyTheme();
+      renderProgress();
+
       document.getElementById('playerSub').textContent = `Игрок: ${playerName}`;
       document.getElementById('modeBadge').textContent = state.hardcore ? 'Хардкор x2' : 'Стандарт';
       document.getElementById('lifeBadge').textContent = state.hardcore
         ? '☠️ Хардкор: сейва нет'
         : `🛡️ Сейв: ${state.freeLifeUsed ? '0/1' : '1/1'} (до 15)`;
-      document.getElementById('starsSpentBadge').textContent = `⭐ Потрачено: ${state.starsSpent}`;
+      document.getElementById('starsSpentBadge').textContent = `${state.starsSpent} ⭐`;
       document.getElementById('streakValue').textContent = state.streak;
       document.getElementById('bestStreakValue').textContent = state.bestStreak;
       document.getElementById('pointsValue').textContent = `${state.points} 💎`;
@@ -438,13 +473,13 @@
         let saveBtn = '';
         if (canFreeSave) {
           saveBtn = `
-            <button id="btnSave" class="w-full py-3.5 rounded-2xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-500 text-white">
+            <button id="btnSave" class="w-full py-3.5 rounded-2xl font-black text-sm bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20">
               🛡️ Спасти серию ${lost} бесплатно (1/1)
             </button>
           `;
         } else if (canStarSave) {
           saveBtn = `
-            <button id="btnSave" class="w-full py-3.5 rounded-2xl font-extrabold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950">
+            <button id="btnSave" class="w-full py-3.5 rounded-2xl font-black text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20">
               ⭐ Спасти серию ${lost} за ${starCost} Stars
             </button>
           `;
@@ -452,10 +487,10 @@
 
         actionArea.innerHTML = `
           ${saveBtn}
-          <button id="btnReset" class="w-full py-3.5 rounded-2xl font-bold text-sm surface-soft">
+          <button id="btnReset" class="w-full py-3.5 rounded-2xl font-bold text-sm pill-box">
             🔄 Начать заново (0)
           </button>
-          <button id="btnJump15" class="w-full py-2.5 rounded-xl text-xs font-bold surface-soft">
+          <button id="btnJump15" class="w-full py-2.5 rounded-xl text-xs font-bold pill-box">
             ⚡ Стрик 15
           </button>
         `;
@@ -466,14 +501,14 @@
           : 'Жми «Сделать ход» и копи серию!';
 
         actionArea.innerHTML = `
-          <button id="btnRoll" class="w-full py-4 rounded-2xl font-extrabold text-base bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white transition">
+          <button id="btnRoll" class="w-full py-4 rounded-2xl font-black text-base bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] text-white shadow-lg shadow-indigo-600/25 transition">
             ⚡ Сделать ход
           </button>
           <div class="grid grid-cols-2 gap-2">
-            <button id="btnJump15" class="py-2.5 px-3 rounded-xl text-xs font-bold surface-soft">
+            <button id="btnJump15" class="py-2.5 px-3 rounded-xl text-xs font-bold pill-box active:scale-[0.99] transition">
               ⚡ Стрик 15
             </button>
-            <button id="btnReset" class="py-2.5 px-3 rounded-xl text-xs font-bold surface-soft">
+            <button id="btnReset" class="py-2.5 px-3 rounded-xl text-xs font-bold pill-box active:scale-[0.99] transition">
               🔄 Новый заход
             </button>
           </div>
@@ -485,8 +520,8 @@
       document.getElementById('btnReset')?.addEventListener('click', resetRun);
 
       document.getElementById('logList').innerHTML = state.logs.length
-        ? state.logs.map((item) => `<div class="surface-soft rounded-xl px-3 py-2">${item}</div>`).join('')
-        : `<div class="surface-soft rounded-xl px-3 py-2 muted">Пока ходов не было.</div>`;
+        ? state.logs.map((item) => `<div class="pill-box rounded-xl px-3 py-2">${item}</div>`).join('')
+        : `<div class="pill-box rounded-xl px-3 py-2 muted">Пока ходов не было.</div>`;
 
       renderLeaderboard();
     }
@@ -495,9 +530,9 @@
       btn.addEventListener('click', () => {
         const tab = btn.dataset.tab;
         document.querySelectorAll('.tab-btn').forEach((b) => {
-          b.className = 'tab-btn py-2.5 rounded-xl text-xs font-bold surface-soft';
+          b.className = 'tab-btn py-2 rounded-xl text-xs font-bold muted hover:text-white transition';
         });
-        btn.className = 'tab-btn py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white';
+        btn.className = 'tab-btn py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow';
         ['play', 'top5', 'top30'].forEach((t) => {
           document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
         });
@@ -522,11 +557,16 @@
     document.getElementById('toggleHaptics').addEventListener('change', (e) => {
       state.haptics = e.target.checked;
     });
+
+    const settingsModal = document.getElementById('settingsModal');
     document.getElementById('btnSettings').addEventListener('click', () => {
-      document.getElementById('settingsPanel').classList.remove('hidden');
+      settingsModal.classList.remove('hidden');
     });
     document.getElementById('btnCloseSettings').addEventListener('click', () => {
-      document.getElementById('settingsPanel').classList.add('hidden');
+      settingsModal.classList.add('hidden');
+    });
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) settingsModal.classList.add('hidden');
     });
 
     render();
