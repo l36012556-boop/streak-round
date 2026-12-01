@@ -129,28 +129,15 @@
             <div class="w-full h-2 rounded-full bg-slate-800/80 overflow-hidden">
               <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-400 transition-all duration-300" style="width: 0%"></div>
             </div>
-            <div id="progressLabel" class="text-[11px] muted">До порога 15 ⭐: 15 шагов</div>
+            <div id="progressLabel" class="text-[11px] muted">До тира 5 ⭐ (серия 15): 15 шагов</div>
           </div>
         </div>
 
         <p id="statusText" class="text-sm font-medium min-h-[2.5rem] flex items-center justify-center px-2">
-          Жми «Сделать ход» и копи серию!
+          Выбери тип хода и копи серию!
         </p>
 
-        <div id="actionArea" class="space-y-2.5">
-          <button id="btnRoll" class="w-full py-4 rounded-2xl font-black text-base bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] text-white shadow-lg shadow-indigo-600/25 transition">
-            ⚡ Сделать ход
-          </button>
-
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btnJump15" class="py-2.5 px-3 rounded-xl text-xs font-bold pill-box active:scale-[0.99] transition">
-              ⚡ Стрик 15
-            </button>
-            <button id="btnReset" class="py-2.5 px-3 rounded-xl text-xs font-bold pill-box active:scale-[0.99] transition">
-              🔄 Новый заход
-            </button>
-          </div>
-        </div>
+        <div id="actionArea" class="space-y-2.5"></div>
       </div>
 
       <!-- Лента событий -->
@@ -218,6 +205,9 @@
   </div>
 
   <script>
+    // Подставь сюда публичный HTTPS-адрес твоего бэкенда (например, https://your-api.example.com)
+    const API_BASE_URL = '';
+
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready();
@@ -237,6 +227,8 @@
       starsSpent: 0,
       freeLifeUsed: false,
       brokenStreak: null,
+      blindPickOpen: false,
+      blindSlots: [],
       hardcore: false,
       lightTheme: tg?.colorScheme === 'light',
       haptics: true,
@@ -253,6 +245,23 @@
       ['Олег', 3, 120], ['Злата', 3, 105], ['Марк', 2, 90], ['Таня', 2, 75],
       ['Лёша', 1, 60], ['Настя', 1, 45]
     ];
+
+    // Запрос реальной ссылки на инвойс Stars с бэкенда
+    window.createStarInvoiceUrl = async function(stars, streakNum) {
+      if (!API_BASE_URL) return null;
+      const res = await fetch(`${API_BASE_URL}/api/stars/invoice`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          init_data: tg?.initData || '',
+          stars,
+          streak: streakNum
+        })
+      });
+      if (!res.ok) throw new Error('Invoice request failed');
+      const data = await res.json();
+      return data.invoice_url || null;
+    };
 
     function vibrate(type = 'light') {
       if (!state.haptics || !tg?.HapticFeedback) return;
@@ -276,42 +285,88 @@
       if (state.logs.length > 25) state.logs.pop();
     }
 
+    function applyGain(step, basePoints, tag) {
+      const mult = state.hardcore ? 2 : 1;
+      const gained = step * basePoints * mult;
+      state.streak += step;
+      state.points += gained;
+      if (state.streak > state.bestStreak) {
+        state.bestStreak = state.streak;
+      }
+      addLog(`${tag} Серия ${state.streak} (+${gained} 💎)`);
+      vibrate('success');
+      render();
+    }
+
+    function triggerFail(reason) {
+      const lost = state.streak;
+      state.brokenStreak = lost;
+      state.blindPickOpen = false;
+      state.streak = 0;
+      vibrate('error');
+      addLog(`💥 ${reason} на серии ${lost}!`);
+      render();
+    }
+
     function rollMove() {
       if (state.brokenStreak !== null) return;
       state.moves += 1;
+      state.blindPickOpen = false;
 
-      const mult = state.hardcore ? 2 : 1;
       const failChance = state.hardcore ? 0.24 : 0.16;
       const r = Math.random();
 
       if (r < failChance) {
-        const lost = state.streak;
-        state.brokenStreak = lost;
-        state.streak = 0;
-        vibrate('error');
-        addLog(`💥 Срыв на серии ${lost}!`);
-        render();
+        triggerFail('Срыв');
         return;
       }
 
       if (r < failChance + 0.18) {
         const step = Math.random() < 0.5 ? 2 : 3;
-        const gained = step * mult * 15;
-        state.streak += step;
-        state.points += gained;
-        addLog(`🚀 Рывок +${step} к серии и +${gained} 💎`);
+        applyGain(step, 15, `🚀 Рывок +${step}:`);
       } else {
-        const gained = mult * 10;
-        state.streak += 1;
-        state.points += gained;
-        addLog(`✅ Серия ${state.streak} (+${gained} 💎)`);
+        applyGain(1, 10, '✅');
       }
+    }
 
-      if (state.streak > state.bestStreak) {
-        state.bestStreak = state.streak;
+    function rollFiftyFifty() {
+      if (state.brokenStreak !== null) return;
+      state.moves += 1;
+      state.blindPickOpen = false;
+
+      if (Math.random() < 0.5) {
+        applyGain(2, 20, '🎲 50/50 успех (+2):');
+      } else {
+        triggerFail('50/50 промах');
       }
-      vibrate('success');
+    }
+
+    function openBlindPick() {
+      if (state.brokenStreak !== null) return;
+      const outcomes = ['safe', 'jackpot', 'trap'];
+      for (let i = outcomes.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [outcomes[i], outcomes[j]] = [outcomes[j], outcomes[i]];
+      }
+      state.blindSlots = outcomes;
+      state.blindPickOpen = true;
+      vibrate('light');
       render();
+    }
+
+    function resolveBlindSlot(idx) {
+      if (!state.blindPickOpen || state.brokenStreak !== null) return;
+      state.moves += 1;
+      const outcome = state.blindSlots[idx];
+      state.blindPickOpen = false;
+
+      if (outcome === 'trap') {
+        triggerFail(`Слепой слот #${idx + 1} — ловушка`);
+      } else if (outcome === 'jackpot') {
+        applyGain(2, 30, `🎰 Слепой слот #${idx + 1} — джекпот (+2):`);
+      } else {
+        applyGain(1, 15, `🙈 Слепой слот #${idx + 1}:`);
+      }
     }
 
     function saveStreak() {
@@ -339,18 +394,34 @@
           render();
         };
 
-        if (tg?.openInvoice && typeof window.createStarInvoiceUrl === 'function') {
-          window.createStarInvoiceUrl(cost, target).then((url) => {
-            if (url) {
+        if (!API_BASE_URL) {
+          addLog('⚠️ Бэкенд Stars не подключён: укажи API_BASE_URL для реального списания ⭐.');
+          vibrate('error');
+          render();
+          return;
+        }
+
+        if (tg?.openInvoice) {
+          window.createStarInvoiceUrl(cost, target)
+            .then((url) => {
+              if (!url) {
+                addLog('❌ Не удалось получить ссылку на оплату Stars.');
+                render();
+                return;
+              }
               tg.openInvoice(url, (status) => {
-                if (status === 'paid') finishSave();
+                if (status === 'paid') {
+                  finishSave();
+                } else {
+                  addLog('ℹ️ Оплата Stars отменена.');
+                  render();
+                }
               });
-            } else {
-              finishSave();
-            }
-          });
-        } else {
-          finishSave();
+            })
+            .catch(() => {
+              addLog('❌ Ошибка соединения с сервером оплаты Stars.');
+              render();
+            });
         }
       }
     }
@@ -358,18 +429,9 @@
     function resetRun() {
       state.streak = 0;
       state.brokenStreak = null;
+      state.blindPickOpen = false;
       state.freeLifeUsed = false;
       addLog('🔄 Начат новый заход.');
-      vibrate('light');
-      render();
-    }
-
-    function jumpTo15() {
-      state.brokenStreak = null;
-      state.streak = 15;
-      if (state.bestStreak < 15) state.bestStreak = 15;
-      state.points = Math.max(state.points, 220);
-      addLog('⚡ Установлен тестовый стрик 15.');
       vibrate('light');
       render();
     }
@@ -490,33 +552,53 @@
           <button id="btnReset" class="w-full py-3.5 rounded-2xl font-bold text-sm pill-box">
             🔄 Начать заново (0)
           </button>
-          <button id="btnJump15" class="w-full py-2.5 rounded-xl text-xs font-bold pill-box">
-            ⚡ Стрик 15
-          </button>
         `;
         document.getElementById('btnSave')?.addEventListener('click', saveStreak);
+      } else if (state.blindPickOpen) {
+        statusText.textContent = 'Слепой выбор: выбери один из 3 закрытых слотов!';
+        actionArea.innerHTML = `
+          <div class="grid grid-cols-3 gap-2">
+            <button data-slot="0" class="blind-slot py-4 rounded-2xl font-black text-sm bg-purple-600 hover:bg-purple-500 text-white shadow">❓ Слот 1</button>
+            <button data-slot="1" class="blind-slot py-4 rounded-2xl font-black text-sm bg-purple-600 hover:bg-purple-500 text-white shadow">❓ Слот 2</button>
+            <button data-slot="2" class="blind-slot py-4 rounded-2xl font-black text-sm bg-purple-600 hover:bg-purple-500 text-white shadow">❓ Слот 3</button>
+          </div>
+          <button id="btnCancelBlind" class="w-full py-2.5 rounded-xl text-xs font-bold pill-box">
+            ← Назад к ходам
+          </button>
+        `;
+        document.querySelectorAll('.blind-slot').forEach((btn) => {
+          btn.addEventListener('click', () => resolveBlindSlot(Number(btn.dataset.slot)));
+        });
+        document.getElementById('btnCancelBlind')?.addEventListener('click', () => {
+          state.blindPickOpen = false;
+          render();
+        });
       } else {
         statusText.textContent = state.streak >= 15
           ? `Отличный темп! Спасение отсюда стоит ${getStarCost(state.streak)} ⭐.`
-          : 'Жми «Сделать ход» и копи серию!';
+          : 'Выбери тип хода и копи серию!';
 
         actionArea.innerHTML = `
           <button id="btnRoll" class="w-full py-4 rounded-2xl font-black text-base bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] text-white shadow-lg shadow-indigo-600/25 transition">
-            ⚡ Сделать ход
+            ⚡ Обычный ход
           </button>
           <div class="grid grid-cols-2 gap-2">
-            <button id="btnJump15" class="py-2.5 px-3 rounded-xl text-xs font-bold pill-box active:scale-[0.99] transition">
-              ⚡ Стрик 15
+            <button id="btn5050" class="py-3 px-3 rounded-xl text-xs font-extrabold pill-box active:scale-[0.99] transition">
+              🎲 50/50 (+2)
             </button>
-            <button id="btnReset" class="py-2.5 px-3 rounded-xl text-xs font-bold pill-box active:scale-[0.99] transition">
-              🔄 Новый заход
+            <button id="btnBlind" class="py-3 px-3 rounded-xl text-xs font-extrabold pill-box active:scale-[0.99] transition">
+              🙈 Слепой выбор
             </button>
           </div>
+          <button id="btnReset" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold pill-box active:scale-[0.99] transition">
+            🔄 Новый заход
+          </button>
         `;
         document.getElementById('btnRoll')?.addEventListener('click', rollMove);
+        document.getElementById('btn5050')?.addEventListener('click', rollFiftyFifty);
+        document.getElementById('btnBlind')?.addEventListener('click', openBlindPick);
       }
 
-      document.getElementById('btnJump15')?.addEventListener('click', jumpTo15);
       document.getElementById('btnReset')?.addEventListener('click', resetRun);
 
       document.getElementById('logList').innerHTML = state.logs.length
@@ -551,6 +633,7 @@
       state.hardcore = e.target.checked;
       state.streak = 0;
       state.brokenStreak = null;
+      state.blindPickOpen = false;
       addLog(state.hardcore ? '☠️ Включён режим «Хардкор» (x2 💎).' : '🛡️ Включён режим «Стандарт».');
       render();
     });
