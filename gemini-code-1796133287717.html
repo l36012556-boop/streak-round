@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Стрик-раунд — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    /* Тёмная тема */
+    html.dark body {
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #090d16 65%);
+      color: #f8fafc;
+    }
+    html.dark .surface {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      color: #f8fafc;
+    }
+    html.dark .surface-soft {
+      background: rgba(30, 41, 59, 0.74);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      color: #e2e8f0;
+    }
+    html.dark .muted { color: #94a3b8; }
+
+    /* Высококонтрастная светлая тема */
+    html.light body {
+      background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
+      color: #0f172a;
+    }
+    html.light .surface {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #0f172a;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+    html.light .surface-soft {
+      background: #f1f5f9;
+      border: 1.5px solid #cbd5e1;
+      color: #0f172a;
+    }
+    html.light .muted { color: #475569; }
+    html.light .text-white { color: #0f172a !important; }
+    html.light .text-slate-100,
+    html.light .text-slate-200,
+    html.light .text-slate-300 { color: #1e293b !important; }
+    html.light .text-slate-400,
+    html.light .text-slate-500 { color: #475569 !important; }
+    html.light .text-emerald-300,
+    html.light .text-emerald-400 { color: #047857 !important; }
+    html.light .text-amber-200,
+    html.light .text-amber-300,
+    html.light .text-amber-400 { color: #b45309 !important; }
+    html.light .text-rose-300,
+    html.light .text-rose-400 { color: #be123c !important; }
+    html.light .text-sky-300,
+    html.light .text-sky-400 { color: #0369a1 !important; }
+    html.light .text-fuchsia-300,
+    html.light .text-fuchsia-400 { color: #a21caf !important; }
+    html.light .bg-slate-900\/80,
+    html.light .bg-slate-900\/70,
+    html.light .bg-slate-800\/80,
+    html.light .bg-slate-800\/60 {
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+    html.light .border-slate-700,
+    html.light .border-slate-800 {
+      border-color: #cbd5e1 !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="max-w-md mx-auto px-4 py-4 space-y-4">
+    <!-- Шапка -->
+    <header class="surface rounded-2xl p-3.5 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg font-extrabold tracking-tight truncate">Стрик-раунд</h1>
+          <span id="modeBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400">
+            Стандарт
+          </span>
+        </div>
+        <p id="playerSub" class="text-xs muted truncate">Игрок: Загрузка...</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnTheme" class="surface-soft px-2.5 py-2 rounded-xl text-xs font-bold" title="Тема">🌓</button>
+        <button id="btnSettings" class="surface-soft px-2.5 py-2 rounded-xl text-xs font-bold" title="Настройки">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Навигация -->
+    <nav class="grid grid-cols-3 gap-2">
+      <button data-tab="play" class="tab-btn py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">Игра</button>
+      <button data-tab="top5" class="tab-btn py-2.5 rounded-xl text-xs font-bold surface-soft">Топ-5</button>
+      <button data-tab="top30" class="tab-btn py-2.5 rounded-xl text-xs font-bold surface-soft">Топ-30</button>
+    </nav>
+
+    <!-- ВКЛАДКА: ИГРА -->
+    <section id="tab-play" class="space-y-4">
+      <div class="surface rounded-3xl p-5 text-center space-y-3">
+        <div class="flex justify-center gap-2 flex-wrap text-xs font-semibold">
+          <span id="lifeBadge" class="surface-soft px-3 py-1 rounded-full">🛡️ Сейв: 1/1 (до 15)</span>
+          <span id="starsSpentBadge" class="surface-soft px-3 py-1 rounded-full">⭐ Потрачено: 0</span>
+        </div>
+
+        <div>
+          <div class="text-xs uppercase tracking-wider muted font-semibold">Текущая серия</div>
+          <div id="streakValue" class="text-6xl font-black my-1">0</div>
+          <div class="text-xs muted">
+            Рекорд: <strong id="bestStreakValue">0</strong> · Очки: <strong id="pointsValue">0 💎</strong>
+          </div>
+        </div>
+
+        <p id="statusText" class="text-sm font-medium min-h-[2.5rem] flex items-center justify-center">
+          Жми «Сделать ход» и копи серию!
+        </p>
+
+        <div id="actionArea" class="space-y-2.5 pt-1">
+          <button id="btnRoll" class="w-full py-4 rounded-2xl font-extrabold text-base bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white transition">
+            ⚡ Сделать ход
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnJump15" class="py-2.5 px-3 rounded-xl text-xs font-bold surface-soft">
+              ⚡ Стрик 15
+            </button>
+            <button id="btnReset" class="py-2.5 px-3 rounded-xl text-xs font-bold surface-soft">
+              🔄 Новый заход
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Лента событий -->
+      <div class="surface rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider muted">Лента ходов</h2>
+          <span id="runCount" class="text-xs muted">Ходов: 0</span>
+        </div>
+        <div id="logList" class="space-y-1.5 max-h-48 overflow-y-auto text-xs">
+          <div class="surface-soft rounded-xl px-3 py-2 muted">Пока ходов не было.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА: ТОП-5 -->
+    <section id="tab-top5" class="hidden surface rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold">🏆 Топ-5 игроков</h2>
+        <span class="text-xs muted">Стрик → 💎</span>
+      </div>
+      <div id="top5List" class="space-y-2"></div>
+    </section>
+
+    <!-- ВКЛАДКА: ТОП-30 -->
+    <section id="tab-top30" class="hidden surface rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold">📊 Рейтинг Топ-30</h2>
+        <span id="myRankLabel" class="text-xs font-bold text-indigo-400">Место: —</span>
+      </div>
+      <div id="top30List" class="space-y-1.5 max-h-[28rem] overflow-y-auto"></div>
+    </section>
+
+    <!-- НАСТРОЙКИ -->
+    <section id="settingsPanel" class="hidden surface rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold">⚙️ Настройки</h2>
+        <button id="btnCloseSettings" class="text-xs font-bold px-2.5 py-1 rounded-lg surface-soft">Закрыть</button>
+      </div>
+
+      <label class="flex items-center justify-between surface-soft rounded-xl p-3 text-xs font-bold cursor-pointer">
+        <span>Светлая тема</span>
+        <input id="toggleLightTheme" type="checkbox" class="w-4 h-4 accent-indigo-600" />
+      </label>
+
+      <label class="flex items-center justify-between surface-soft rounded-xl p-3 text-xs font-bold cursor-pointer">
+        <div>
+          <div>Режим «Хардкор»</div>
+          <div class="text-[11px] font-normal muted">Нет бесплатной жизни, но очки x2 💎</div>
+        </div>
+        <input id="toggleHardcore" type="checkbox" class="w-4 h-4 accent-rose-600" />
+      </label>
+
+      <label class="flex items-center justify-between surface-soft rounded-xl p-3 text-xs font-bold cursor-pointer">
+        <span>Виброотклик</span>
+        <input id="toggleHaptics" type="checkbox" checked class="w-4 h-4 accent-indigo-600" />
+      </label>
+
+      <div class="surface-soft rounded-xl p-3 text-[11px] muted space-y-1">
+        <div>• Сейв 1/1 доступен на сериях 1–14 (в Стандарте).</div>
+        <div>• На серии 15–24 спасение стоит <strong>5 ⭐</strong>, на 25+ — <strong>10 ⭐</strong>.</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const tgUser = tg?.initDataUnsafe?.user;
+    const playerName = tgUser
+      ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || tgUser.username || 'Игрок TG'
+      : 'Ты (Локально)';
+
+    const state = {
+      streak: 0,
+      bestStreak: 0,
+      points: 0,
+      moves: 0,
+      starsSpent: 0,
+      freeLifeUsed: false,
+      brokenStreak: null,
+      hardcore: false,
+      lightTheme: tg?.colorScheme === 'light',
+      haptics: true,
+      logs: []
+    };
+
+    const botsBase = [
+      ['Артём', 34, 920], ['Вика', 29, 810], ['Макс', 26, 760], ['Даша', 24, 690],
+      ['Никита', 22, 640], ['Соня', 20, 590], ['Рома', 19, 540], ['Алина', 18, 510],
+      ['Илья', 17, 480], ['Полина', 16, 455], ['Денис', 15, 430], ['Катя', 14, 405],
+      ['Егор', 13, 380], ['Маша', 12, 355], ['Кирилл', 11, 330], ['Лера', 10, 305],
+      ['Саша', 9, 280], ['Вера', 8, 255], ['Тёма', 7, 230], ['Ксюша', 6, 205],
+      ['Глеб', 5, 180], ['Яна', 5, 165], ['Паша', 4, 150], ['Рита', 4, 135],
+      ['Олег', 3, 120], ['Злата', 3, 105], ['Марк', 2, 90], ['Таня', 2, 75],
+      ['Лёша', 1, 60], ['Настя', 1, 45]
+    ];
+
+    function vibrate(type = 'light') {
+      if (!state.haptics || !tg?.HapticFeedback) return;
+      if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+      else if (type === 'error') tg.HapticFeedback.notificationOccurred('error');
+      else tg.HapticFeedback.impactOccurred('medium');
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('light', state.lightTheme);
+      document.documentElement.classList.toggle('dark', !state.lightTheme);
+      document.getElementById('toggleLightTheme').checked = state.lightTheme;
+    }
+
+    function getStarCost(streakNum) {
+      return streakNum >= 25 ? 10 : 5;
+    }
+
+    function addLog(text) {
+      state.logs.unshift(text);
+      if (state.logs.length > 25) state.logs.pop();
+    }
+
+    function rollMove() {
+      if (state.brokenStreak !== null) return;
+      state.moves += 1;
+
+      const mult = state.hardcore ? 2 : 1;
+      const failChance = state.hardcore ? 0.24 : 0.16;
+      const r = Math.random();
+
+      if (r < failChance) {
+        const lost = state.streak;
+        state.brokenStreak = lost;
+        state.streak = 0;
+        vibrate('error');
+        addLog(`💥 Срыв на серии ${lost}!`);
+        render();
+        return;
+      }
+
+      if (r < failChance + 0.18) {
+        const step = Math.random() < 0.5 ? 2 : 3;
+        const gained = step * mult * 15;
+        state.streak += step;
+        state.points += gained;
+        addLog(`🚀 Рывок +${step} к серии и +${gained} 💎`);
+      } else {
+        const gained = mult * 10;
+        state.streak += 1;
+        state.points += gained;
+        addLog(`✅ Серия ${state.streak} (+${gained} 💎)`);
+      }
+
+      if (state.streak > state.bestStreak) {
+        state.bestStreak = state.streak;
+      }
+      vibrate('success');
+      render();
+    }
+
+    function saveStreak() {
+      const target = state.brokenStreak;
+      if (!target) return;
+
+      if (target < 15 && !state.hardcore && !state.freeLifeUsed) {
+        state.freeLifeUsed = true;
+        state.streak = target;
+        state.brokenStreak = null;
+        addLog(`🛡️ Бесплатный сейв 1/1! Серия ${target} спасена.`);
+        vibrate('success');
+        render();
+        return;
+      }
+
+      if (target >= 15) {
+        const cost = getStarCost(target);
+        const finishSave = () => {
+          state.starsSpent += cost;
+          state.streak = target;
+          state.brokenStreak = null;
+          addLog(`⭐ Оплачено ${cost} Stars — серия ${target} спасена!`);
+          vibrate('success');
+          render();
+        };
+
+        if (tg?.openInvoice && typeof window.createStarInvoiceUrl === 'function') {
+          window.createStarInvoiceUrl(cost, target).then((url) => {
+            if (url) {
+              tg.openInvoice(url, (status) => {
+                if (status === 'paid') finishSave();
+              });
+            } else {
+              finishSave();
+            }
+          });
+        } else {
+          finishSave();
+        }
+      }
+    }
+
+    function resetRun() {
+      state.streak = 0;
+      state.brokenStreak = null;
+      state.freeLifeUsed = false;
+      addLog('🔄 Начат новый заход.');
+      vibrate('light');
+      render();
+    }
+
+    function jumpTo15() {
+      state.brokenStreak = null;
+      state.streak = 15;
+      if (state.bestStreak < 15) state.bestStreak = 15;
+      state.points = Math.max(state.points, 220);
+      addLog('⚡ Установлен тестовый стрик 15.');
+      vibrate('light');
+      render();
+    }
+
+    function getLeaderboard() {
+      const me = {
+        name: playerName,
+        streak: Math.max(state.streak, state.bestStreak),
+        points: state.points,
+        isMe: true
+      };
+      const all = [
+        ...botsBase.map(([name, streak, points]) => ({ name, streak, points, isMe: false })),
+        me
+      ];
+      all.sort((a, b) => (b.streak - a.streak) || (b.points - a.points));
+      return {
+        all,
+        myIndex: all.findIndex((item) => item.isMe)
+      };
+    }
+
+    function renderLeaderboard() {
+      const { all, myIndex } = getLeaderboard();
+      document.getElementById('myRankLabel').textContent = `Место: #${myIndex + 1}`;
+
+      const rowHtml = (p, idx) => `
+        <div class="flex items-center justify-between rounded-xl px-3 py-2 text-xs ${
+          p.isMe ? 'bg-indigo-600/20 border border-indigo-500 font-bold' : 'surface-soft'
+        }">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-6 muted">#${idx + 1}</span>
+            <span class="truncate">${p.name}</span>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <span>🔥 ${p.streak}</span>
+            <span>${p.points} 💎</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('top5List').innerHTML = all.slice(0, 5).map(rowHtml).join('');
+      const top30Slice = all.slice(0, 30);
+      const meOutside = myIndex >= 30
+        ? `<div class="pt-2 border-t border-slate-700/40">${rowHtml(all[myIndex], myIndex)}</div>`
+        : '';
+      document.getElementById('top30List').innerHTML = top30Slice.map(rowHtml).join('') + meOutside;
+    }
+
+    function render() {
+      applyTheme();
+      document.getElementById('playerSub').textContent = `Игрок: ${playerName}`;
+      document.getElementById('modeBadge').textContent = state.hardcore ? 'Хардкор x2' : 'Стандарт';
+      document.getElementById('lifeBadge').textContent = state.hardcore
+        ? '☠️ Хардкор: сейва нет'
+        : `🛡️ Сейв: ${state.freeLifeUsed ? '0/1' : '1/1'} (до 15)`;
+      document.getElementById('starsSpentBadge').textContent = `⭐ Потрачено: ${state.starsSpent}`;
+      document.getElementById('streakValue').textContent = state.streak;
+      document.getElementById('bestStreakValue').textContent = state.bestStreak;
+      document.getElementById('pointsValue').textContent = `${state.points} 💎`;
+      document.getElementById('runCount').textContent = `Ходов: ${state.moves}`;
+      document.getElementById('toggleHardcore').checked = state.hardcore;
+      document.getElementById('toggleHaptics').checked = state.haptics;
+
+      const actionArea = document.getElementById('actionArea');
+      const statusText = document.getElementById('statusText');
+
+      if (state.brokenStreak !== null) {
+        const lost = state.brokenStreak;
+        const canFreeSave = lost < 15 && !state.hardcore && !state.freeLifeUsed;
+        const canStarSave = lost >= 15;
+        const starCost = getStarCost(lost);
+
+        statusText.textContent = `Серия ${lost} прервалась! Можно спасти или начать заново.`;
+
+        let saveBtn = '';
+        if (canFreeSave) {
+          saveBtn = `
+            <button id="btnSave" class="w-full py-3.5 rounded-2xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-500 text-white">
+              🛡️ Спасти серию ${lost} бесплатно (1/1)
+            </button>
+          `;
+        } else if (canStarSave) {
+          saveBtn = `
+            <button id="btnSave" class="w-full py-3.5 rounded-2xl font-extrabold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950">
+              ⭐ Спасти серию ${lost} за ${starCost} Stars
+            </button>
+          `;
+        }
+
+        actionArea.innerHTML = `
+          ${saveBtn}
+          <button id="btnReset" class="w-full py-3.5 rounded-2xl font-bold text-sm surface-soft">
+            🔄 Начать заново (0)
+          </button>
+          <button id="btnJump15" class="w-full py-2.5 rounded-xl text-xs font-bold surface-soft">
+            ⚡ Стрик 15
+          </button>
+        `;
+        document.getElementById('btnSave')?.addEventListener('click', saveStreak);
+      } else {
+        statusText.textContent = state.streak >= 15
+          ? `Отличный темп! Спасение отсюда стоит ${getStarCost(state.streak)} ⭐.`
+          : 'Жми «Сделать ход» и копи серию!';
+
+        actionArea.innerHTML = `
+          <button id="btnRoll" class="w-full py-4 rounded-2xl font-extrabold text-base bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white transition">
+            ⚡ Сделать ход
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnJump15" class="py-2.5 px-3 rounded-xl text-xs font-bold surface-soft">
+              ⚡ Стрик 15
+            </button>
+            <button id="btnReset" class="py-2.5 px-3 rounded-xl text-xs font-bold surface-soft">
+              🔄 Новый заход
+            </button>
+          </div>
+        `;
+        document.getElementById('btnRoll')?.addEventListener('click', rollMove);
+      }
+
+      document.getElementById('btnJump15')?.addEventListener('click', jumpTo15);
+      document.getElementById('btnReset')?.addEventListener('click', resetRun);
+
+      document.getElementById('logList').innerHTML = state.logs.length
+        ? state.logs.map((item) => `<div class="surface-soft rounded-xl px-3 py-2">${item}</div>`).join('')
+        : `<div class="surface-soft rounded-xl px-3 py-2 muted">Пока ходов не было.</div>`;
+
+      renderLeaderboard();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.className = 'tab-btn py-2.5 rounded-xl text-xs font-bold surface-soft';
+        });
+        btn.className = 'tab-btn py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white';
+        ['play', 'top5', 'top30'].forEach((t) => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        });
+      });
+    });
+
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      state.lightTheme = !state.lightTheme;
+      render();
+    });
+    document.getElementById('toggleLightTheme').addEventListener('change', (e) => {
+      state.lightTheme = e.target.checked;
+      render();
+    });
+    document.getElementById('toggleHardcore').addEventListener('change', (e) => {
+      state.hardcore = e.target.checked;
+      state.streak = 0;
+      state.brokenStreak = null;
+      addLog(state.hardcore ? '☠️ Включён режим «Хардкор» (x2 💎).' : '🛡️ Включён режим «Стандарт».');
+      render();
+    });
+    document.getElementById('toggleHaptics').addEventListener('change', (e) => {
+      state.haptics = e.target.checked;
+    });
+    document.getElementById('btnSettings').addEventListener('click', () => {
+      document.getElementById('settingsPanel').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseSettings').addEventListener('click', () => {
+      document.getElementById('settingsPanel').classList.add('hidden');
+    });
+
+    render();
+  </script>
+</body>
+</html>
